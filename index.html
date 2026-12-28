@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>แดชบอร์ดรูปแบบการนัดหมาย OPD</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky filter bar on top, KPI row, two distribution charts, matrix table, clinic drill-down */
+:root{
+  color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f4f6f7; --surface:#ffffff; --fg:#14262b; --muted:#5b6f75; --line:#dbe3e5; --accent:#0b6e7a; --warn:#b4540a;
+  --s0:#9aa6aa; --s1:#c9e6e6; --s2:#9dd3d4; --s3:#6bbcc0; --s4:#3fa3ab; --s5:#1f8892; --s6:#0f6c78; --s7:#0a525c; --s8:#06383f;
+  --k0:#9aa6aa; --k1:#7a5cc8; --k2:#2f8fd0; --k3:#f0a030; --k4:#d6455d; --k5:#3aa76d; --k6:#8a5a3c; --k7:#d36bb0; --k8:#3d4f55; --k9:#1fa5a0; --k10:#b8a020; --k11:#6a7fd0;
+  --font:'Inter','IBM Plex Sans Thai',system-ui,'Noto Sans Thai',sans-serif;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1a1d; --surface:#15262a; --fg:#e4eff1; --muted:#93a9ae; --line:#27403f; --accent:#5ec4cc; --warn:#f0a15a;
+  --s0:#6e7f84; --s1:#1b4a50; --s2:#1f6068; --s3:#277a82; --s4:#32949c; --s5:#4aaeb6; --s6:#6dc6cc; --s7:#98dadd; --s8:#c4ecee;
+  --k0:#6e7f84; --k1:#a18cf0; --k2:#5db0f0; --k3:#f5b950; --k4:#f07088; --k5:#62cf96; --k6:#c99572; --k7:#ec9ad0; --k8:#b4c4c8; --k9:#4fd0cb; --k10:#d9c34a; --k11:#8fa2f0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1a1d; --surface:#15262a; --fg:#e4eff1; --muted:#93a9ae; --line:#27403f; --accent:#5ec4cc; --warn:#f0a15a;
+  --s0:#6e7f84; --s1:#1b4a50; --s2:#1f6068; --s3:#277a82; --s4:#32949c; --s5:#4aaeb6; --s6:#6dc6cc; --s7:#98dadd; --s8:#c4ecee;
+  --k0:#6e7f84; --k1:#a18cf0; --k2:#5db0f0; --k3:#f5b950; --k4:#f07088; --k5:#62cf96; --k6:#c99572; --k7:#ec9ad0; --k8:#b4c4c8; --k9:#4fd0cb; --k10:#d9c34a; --k11:#8fa2f0; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:15px;margin:0 0 2px;font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:4px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.chip:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;line-height:1.3}
+.kpi span{color:var(--muted);font-size:12.5px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin-top:8px;font-variant-numeric:tabular-nums}
+.bar .t{height:18px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;min-width:2px}
+.bar .v{text-align:right;font-size:13px}
+.hrow{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center;margin-top:8px;font-size:13px}
+.hrow .t{display:flex;height:22px;background:var(--bg);border-radius:3px;overflow:hidden}
+.hrow .t i{display:block;height:100%;border-right:2px solid var(--surface)}
+.hrow .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--muted);vertical-align:bottom;white-space:normal;min-width:84px}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1;min-width:130px}
+td.tot,th.tot{font-weight:700}
+td.cl{text-align:left;white-space:normal}
+select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.note{font-size:12.5px;color:var(--muted)}
+.note b{color:var(--fg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;padding:4px 10px;border:0;background:var(--surface);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg);font-weight:600}
+
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+a.btn,button.btn{font:inherit;font-size:13px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);padding:5px 12px;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
+button.pri{background:var(--accent);color:var(--bg);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:22px;text-align:center;color:var(--muted)}
+.ok{color:var(--accent);font-weight:600}.err{color:var(--warn);font-weight:600}
+textarea,input[type=text]{font:inherit;font-size:13px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+textarea{min-height:64px}
+.rule{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:10px;margin-top:8px}
+@media(max-width:700px){.rule{grid-template-columns:1fr}}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fgrid label{display:block;margin-bottom:4px}
+#matrix{table-layout:fixed;min-width:640px;font-size:12.5px}
+#matrix th,#matrix td{padding:6px 3px;min-width:0}
+#matrix th{font-size:11.5px;line-height:1.3;word-break:break-word}
+#matrix th:first-child,#matrix td:first-child{width:96px;min-width:0;padding-left:8px;white-space:normal}
+#matrix th.tot,#matrix td.tot{width:58px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>รูปแบบการนัดหมายผู้ป่วย OPD</h1>
+      <p class="sub" id="subtitle">กำลังโหลดข้อมูล…</p>
+    </div>
+    <div class="nav">
+      <a class="btn" id="goUp" href="#upload">อัปโหลด / ตั้งค่าเงื่อนไข</a>
+      <a class="btn" id="goDash" href="#dashboard" hidden>กลับไปแดชบอร์ด</a>
+    </div>
+  </div>
+
+  <div id="dashView" class="wrap" style="gap:16px">
+    <div class="card" id="dateCard">
+      <div class="row"><h2>ช่วงวันที่สั่งนัด</h2>
+        <div class="row" style="gap:8px"><label class="note">จาก <select id="dFrom"></select></label><label class="note">ถึง <select id="dTo"></select></label></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>เลือกโรงพยาบาล</h2><button class="chip" id="all" type="button">เลือกทั้งหมด</button></div>
+      <div class="chips" id="chips" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="fCard">
+      <div class="row"><h2>ตัวกรองคลินิก</h2><button class="chip" id="fClear" type="button">ล้างตัวกรอง</button></div>
+      <div class="fgrid" style="margin-top:8px">
+        <div><label class="note" for="fcIn">คลินิกนัดครั้งถัดไป</label><input type="text" id="fcIn" list="dlClinic" placeholder="พิมพ์ค้นหาแล้วเลือกจากรายการ" autocomplete="off"><div class="chips" id="fcTags" style="margin-top:6px"></div></div>
+        <div><label class="note" for="fkIn">รหัสคลินิกนัดครั้งถัดไป</label><input type="text" id="fkIn" list="dlCode" placeholder="พิมพ์รหัสแล้วเลือกจากรายการ" autocomplete="off"><div class="chips" id="fkTags" style="margin-top:6px"></div></div>
+      </div>
+      <datalist id="dlClinic"></datalist><datalist id="dlCode"></datalist>
+      <p class="note" id="fHint" style="margin:8px 0 0"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="two">
+      <div class="card"><h2>การกระจายตามช่วงเวลานัด</h2><p class="sub">จำนวนรายการนัดหมาย และสัดส่วน</p><div id="dist"></div></div>
+      <div class="card"><h2>สัดส่วนช่วงเวลานัดแยกตามโรงพยาบาล</h2><p class="sub">แถบเต็มความกว้าง = 100% ของแต่ละโรงพยาบาล (ไม่รวมช่วง 0 นาที)</p><div id="hosp"></div><div class="legend" id="legend"></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><div><h2>ตารางสรุป ช่วงเวลานัด × โรงพยาบาล</h2></div>
+        <div class="seg" id="mode"><button type="button" aria-pressed="true" data-m="n">จำนวน</button><button type="button" aria-pressed="false" data-m="p">% ของโรงพยาบาล</button></div></div>
+      <div class="scroll"><table id="matrix"></table></div>
+    </div>
+    <div class="card">
+      <div class="row"><div><h2>คลินิกที่นัดสูงสุด แยกตามช่วงเวลานัด</h2><p class="sub">เลือกโรงพยาบาลและช่วงเวลาได้ที่ตัวเลือกด้านขวา แสดง 20 อันดับแรก</p></div>
+        <div class="row" style="gap:10px"><label class="note">โรงพยาบาล <select id="hsel"></select></label><label class="note">ช่วงเวลา <select id="bsel"></select></label></div></div>
+      <div class="scroll"><table id="clin"></table></div>
+    </div>
+    <div class="card note" id="excl"></div>
+  </div>
+
+  <div id="upView" class="wrap" style="gap:16px" hidden>
+    <div class="card" id="upGate" hidden></div>
+    <div id="upMain" class="wrap" style="gap:16px">
+      <div class="card">
+        <h2>อัปโหลดไฟล์ Excel</h2>
+        <p class="sub">เลือกไฟล์ .xlsx ที่มีคอลัมน์เดียวกับไฟล์เดิม ระบบจะตัดข้อมูลตามเงื่อนไขด้านล่าง แยกตามวันที่สั่งนัด และบันทึกเข้าฐานข้อมูล MySQL ถ้าวันที่ซ้ำกับที่มีอยู่ ข้อมูลของวันนั้นจะถูกแทนที่</p>
+        <div class="drop" style="margin-top:10px"><input type="file" id="file" accept=".xlsx,.xls" multiple><div class="note" style="margin-top:6px">ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณ และบันทึกเฉพาะข้อมูลสรุป</div></div>
+        <div id="preview" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:10px;justify-content:flex-start"><button type="button" class="btn pri" id="save" disabled>บันทึกเข้าฐานข้อมูล</button><span id="saveMsg" class="note"></span></div>
+      </div>
+      <div class="card">
+        <div class="row"><div><h2>เงื่อนไขการตัดข้อมูล</h2><p class="sub">รหัสคลินิกที่ตัดออกของแต่ละโรงพยาบาล (คั่นด้วยเว้นวรรค จุลภาค หรือขึ้นบรรทัดใหม่) และคำในชื่อคลินิกที่ตัดออกทุกโรงพยาบาล</p></div>
+          <button type="button" class="btn" id="saveRules">บันทึกเงื่อนไข</button></div>
+        <div id="rules"></div>
+        <button type="button" class="btn" id="addRule" style="margin-top:10px">+ เพิ่มโรงพยาบาล</button>
+        <div style="margin-top:14px"><label class="note"><b>คำในชื่อคลินิกที่ตัดออก</b> (หนึ่งคำต่อบรรทัด ไม่สนตัวพิมพ์เล็กใหญ่และช่องว่าง)</label><textarea id="kw"></textarea></div>
+        <div id="rulesMsg" class="note" style="margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <h2>ข้อมูลที่บันทึกไว้แล้ว</h2>
+        <div class="scroll"><table id="dayList"></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KNOWN=['กลาง','ตากสิน','เจริญกรุงประชารักษ์','ราชพิพัฒน์','สิรินธร','หลวงพ่อทวีศักดิ์','เวชการุณย์รัศมิ์','นคราภิบาล','ผู้สูงอายุบางขุนเทียน','รัตนประชารักษ์','บางนา'];
+const SHORT={'เจริญกรุงประชารักษ์':'เจริญกรุงฯ','หลวงพ่อทวีศักดิ์':'หลวงพ่อทวีศักดิ์ฯ','ผู้สูงอายุบางขุนเทียน':'ผู้สูงอายุ บางขุนเทียน'};
+const BASE=[0,30,60,120,150,180,210,240];let BK=['นัดเป็นเวลา',...BASE];const CM={'นัดเป็นเวลา':0,0:1,30:2,60:3,120:4,150:5,180:6,210:7,240:8};
+const bl=b=>b==='นัดเป็นเวลา'?'นัดเป็นเวลา':b===0?'0 นาที':b<60?b+' นาที':(b/60)+' ชั่วโมง';
+const bc=b=>`var(--k${CM[b]??8})`;
+const nf=n=>n.toLocaleString('en-US');
+const pf=x=>(x*100).toFixed(1)+'%';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const thDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const bkey=b=>b==='นัดเป็นเวลา'?b:+b;
+
+let dbReady=false;
+let days=[],hospOrder=[...KNOWN],sel=new Set(),mode='n',rowsCache={},cur=[],loadSeq=0;
+
+/* ---------- MySQL API helper ---------- */
+async function api(action, params=null, body=undefined){
+  const qs=new URLSearchParams({action,...(params||{})});
+  const opts=body!==undefined
+    ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}
+    : {cache:'no-store'};
+  const res=await fetch('api.php?'+qs.toString(),opts);
+  let data=null;
+  try{data=await res.json()}catch(e){}
+  if(!res.ok||!data||!data.ok) throw new Error((data&&data.error)||('HTTP '+res.status));
+  return data;
+}
+function clearDateCache(date){
+  for(const k of Object.keys(rowsCache)){
+    if(k.startsWith(date+'|')) delete rowsCache[k];
+  }
+}
+
+/* ---------- routing ---------- */
+function route(){
+  const up=location.hash==='#upload';
+  $('dashView').hidden=up; $('upView').hidden=!up;
+  $('goDash').hidden=!up; $('goUp').hidden=up;
+  if(up) initUpload();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- dashboard ---------- */
+function setSub(){
+  if(!days.length){$('subtitle').textContent='ยังไม่มีข้อมูลในฐานข้อมูล — กด "อัปโหลด / ตั้งค่าเงื่อนไข" เพื่อเพิ่มข้อมูล Excel';return}
+  const f=$('dFrom').value,t=$('dTo').value;
+  $('subtitle').textContent='ข้อมูลนัดหมายวันที่สั่งนัด '+(f===t?thDate(f):thDate(f)+' ถึง '+thDate(t))+' · ช่วงเวลานัด = เวลาสิ้นสุดนัด − เวลาเริ่มนัดครั้งถัดไป';
+}
+function fillDates(){
+  const ds=days.map(d=>d.date).sort().reverse();
+  const keepF=$('dFrom').value,keepT=$('dTo').value;
+  const opt=ds.map(d=>`<option value="${d}">${thDate(d)}</option>`).join('');
+  $('dFrom').innerHTML=opt;$('dTo').innerHTML=opt;
+  $('dFrom').value=ds.includes(keepF)?keepF:(ds[0]||'');
+  $('dTo').value=ds.includes(keepT)?keepT:(ds[0]||'');
+}
+async function loadRows(){
+  const seq=++loadSeq;
+  if(!days.length){cur=[];chips();renderAll();return}
+  let f=$('dFrom').value,t=$('dTo').value; if(f>t)[f,t]=[t,f];
+  const want=days.filter(d=>d.date>=f&&d.date<=t);
+  const out=[];
+  for(const d of want){
+    const key=d.date+'|'+d.uploadedAt;
+    if(!rowsCache[key]){
+      const res=await api('rows',{date:d.date});
+      rowsCache[key]=res.docs||[];
+    }
+    out.push(...rowsCache[key]);
+  }
+  if(seq!==loadSeq)return;
+  cur=out; updateBK();
+  const seen=new Set(cur.map(r=>r.hosp));
+  hospOrder=[...KNOWN,...[...seen].filter(h=>!KNOWN.includes(h))];
+  for(const h of seen) if(!sel.has(h)&&!selTouched) sel.add(h);
+  chips();renderAll();
+}
+async function refreshDays(){
+  const res=await api('days');
+  days=res.days||[];
+  fillDates();
+  await loadRows();
+  if(location.hash==='#upload'&&upInit) dayList();
+}
+let selTouched=false;
+let fClinic=new Set(),fCode=new Set();
+const passF=(c,cd)=>(!fClinic.size||fClinic.has(c))&&(!fCode.size||fCode.has(String(cd||'')));
+function agg(){
+  const m={};
+  for(const r of cur){ if(!sel.has(r.hosp))continue;
+    for(const [c,b,n,cd] of r.rows){ if(!passF(c,cd))continue; const o=(m[r.hosp]??={}); const k=bkey(b);o[k]=(o[k]||0)+n } }
+  return m;
+}
+function renderAll(){
+  setSub();
+  const m=agg(), hs=hospOrder.filter(h=>sel.has(h)&&m[h]);
+  const bt={},ht={}; let T=0;
+  for(const h of hs){ht[h]=0;for(const b of BK){const n=m[h][b]||0;bt[b]=(bt[b]||0)+n;ht[h]+=n;T+=n}}
+  const top=BK.reduce((a,b)=>(bt[b]||0)>(bt[a]||0)?b:a,BK[0]);
+  $('kpis').innerHTML=[
+    [nf(T),'รายการนัดหมายทั้งหมด'],[hs.length,'โรงพยาบาลที่เลือก'],
+    [T?bl(top):'-','ช่วงเวลาที่พบมากที่สุด ('+(T?pf(bt[top]/T):'-')+')'],
+    [T?pf((bt[30]||0)/T):'-','นัด 30 นาที'],[T?pf((bt[60]||0)/T):'-','นัด 1 ชั่วโมง'],
+    [T?pf((bt['นัดเป็นเวลา']||0)/T):'-','นัดเป็นเวลา (ไม่มีเวลาสิ้นสุด)']
+  ].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  const mx=Math.max(1,...BK.map(b=>bt[b]||0));
+  $('dist').innerHTML=BK.filter(b=>bt[b]).map(b=>`<div class="bar"><span>${bl(b)}</span><div class="t"><i style="width:${bt[b]/mx*100}%;background:${bc(b)}"></i></div><span class="v">${nf(bt[b])} · ${pf(bt[b]/T)}</span></div>`).join('')||'<p class="note">ไม่มีข้อมูล</p>';
+  $('hosp').innerHTML=hs.map(h=>`<div class="hrow"><span>${esc(SHORT[h]||h)}</span><div class="t">${BK.map(b=>{const n=m[h][b]||0;if(!n||b===0)return'';
+    return `<i title="${esc(SHORT[h]||h)} · ${bl(b)}: ${nf(n)} (${pf(n/(ht[h]-(m[h][0]||0)))})" style="width:${n/(ht[h]-(m[h][0]||0))*100}%;background:${bc(b)}"></i>`}).join('')}</div><span class="n">${nf(ht[h]-(m[h][0]||0))}</span></div>`).join('');
+  $('legend').innerHTML=BK.filter(b=>b!==0).map(b=>`<span style="--c:${bc(b)}">${bl(b)}</span>`).join('');
+  const cell=(n,tot)=>n?(mode==='n'?nf(n):pf(n/tot)):'';
+  let t=`<tr><th>ช่วงเวลานัด</th>${hs.map(h=>`<th>${esc(SHORT[h]||h)}</th>`).join('')}<th class="tot">รวม</th></tr>`;
+  for(const b of BK){ if(!bt[b])continue;
+    t+=`<tr><td>${bl(b)}</td>${hs.map(h=>{const n=m[h][b]||0;const a=n?Math.min(.55,.08+.5*n/ht[h]):0;return `<td style="${a?`background:color-mix(in srgb,var(--accent) ${Math.round(a*100)}%,transparent)`:''}">${cell(n,ht[h])}</td>`}).join('')}<td class="tot">${mode==='n'?nf(bt[b]):pf(bt[b]/T)}</td></tr>`}
+  t+=`<tr><td class="tot">รวม</td>${hs.map(h=>`<td class="tot">${mode==='n'?nf(ht[h]):'100%'}</td>`).join('')}<td class="tot">${mode==='n'?nf(T):'100%'}</td></tr>`;
+  $('matrix').innerHTML=t;
+  hsOptions(); clinics(); excl(); fOptions();
+}
+function clinics(){
+  const bv=bkey($('bsel').value),c={};
+  const hv=$('hsel').value;
+  for(const r of cur){ if(!sel.has(r.hosp)||(hv&&r.hosp!==hv))continue; for(const [cl,b,n,cd] of r.rows){ if(bkey(b)!==bv||!passF(cl,cd))continue; const k=r.hosp+'\u0001'+(cd||'')+'\u0001'+cl; c[k]=(c[k]||0)+n } }
+  const r=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  $('clin').innerHTML=`<tr><th>#</th><th style="text-align:left">คลินิก</th><th style="text-align:left">รหัสคลินิก</th><th style="text-align:left">โรงพยาบาล</th><th>จำนวน</th></tr>`+
+   (r.map(([k,n],i)=>{const [h,cd,cl]=k.split('\u0001');return `<tr><td style="position:static;min-width:0">${i+1}</td><td class="cl">${esc(cl)}</td><td class="cl">${esc(cd||'-')}</td><td class="cl">${esc(SHORT[h]||h)}</td><td>${nf(n)}</td></tr>`}).join('')||'<tr><td colspan="5" class="cl">ไม่มีข้อมูล</td></tr>');
+}
+function excl(){
+  if(!days.length){$('excl').innerHTML='';return}
+  let f=$('dFrom').value,t=$('dTo').value; if(f>t)[f,t]=[t,f];
+  const w=days.filter(d=>d.date>=f&&d.date<=t), s=k=>w.reduce((a,d)=>a+(d[k]||0),0);
+  $('excl').innerHTML=`<b>เงื่อนไขการตัดข้อมูล</b> จากข้อมูลเดิม ${nf(s('total'))} รายการ ตัดออก ${nf(s('total')-s('left'))} รายการ เหลือ <b>${nf(s('left'))}</b> รายการ<br>
+   · ตามรหัสคลินิกนัดครั้งถัดไปของแต่ละโรงพยาบาล: ${nf(s('removedCode'))} รายการ<br>
+   · ชื่อคลินิกมีคำที่กำหนด (เช่น BKK Wellness, Telemed): ${nf(s('removedName'))} รายการ (ซ้ำกับเงื่อนไขแรก ${nf(s('both'))} รายการ)<br>
+   · แต่ละแถวในไฟล์นับเป็น 1 รายการ ไม่ได้ตัดแถวซ้ำ${(fClinic.size||fCode.size)?'<br>· <b>กำลังใช้ตัวกรองคลินิก/รหัสคลินิก</b> ตัวเลขด้านบนนับเฉพาะรายการที่ตรงตัวกรอง':''}`;
+}
+let optClinic=new Set(),optCode=new Map();
+function fOptions(){
+  optClinic=new Set();optCode=new Map();let miss=false;
+  for(const r of cur){ if(!sel.has(r.hosp))continue; for(const x of r.rows){ optClinic.add(x[0]); if(x[3])optCode.set(String(x[3]),x[0]); else miss=true } }
+  $('dlClinic').innerHTML=[...optClinic].sort((a,b)=>a.localeCompare(b,'th')).map(c=>`<option value="${esc(c)}">`).join('');
+  $('dlCode').innerHTML=[...optCode].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(([k,c])=>`<option value="${esc(k)}" label="${esc(c)}">`).join('');
+  $('fHint').textContent=miss?'ข้อมูลบางวันยังไม่มีรหัสคลินิก ตัวกรองรหัสคลินิกจะไม่นับข้อมูลวันนั้น อัปโหลดไฟล์ของวันนั้นอีกครั้งเพื่อเพิ่มรหัส':'';
+  fTags();
+}
+function fTags(){
+  $('fcTags').innerHTML=[...fClinic].map(c=>`<button type="button" class="chip" aria-pressed="true" data-fc="${esc(c)}">${esc(c)} ×</button>`).join('');
+  $('fkTags').innerHTML=[...fCode].map(c=>`<button type="button" class="chip" aria-pressed="true" data-fk="${esc(c)}">${esc(c)} ×</button>`).join('');
+}
+function fAdd(inp,set,valid){const v=inp.value.trim(); if(v&&valid(v)){set.add(v);inp.value='';fTags();renderAll()}}
+$('fcIn').addEventListener('input',()=>fAdd($('fcIn'),fClinic,v=>optClinic.has(v)));
+$('fkIn').addEventListener('input',()=>fAdd($('fkIn'),fCode,v=>optCode.has(v)));
+$('fcTags').addEventListener('click',e=>{const v=e.target.dataset.fc;if(v!=null){fClinic.delete(v);fTags();renderAll()}});
+$('fkTags').addEventListener('click',e=>{const v=e.target.dataset.fk;if(v!=null){fCode.delete(v);fTags();renderAll()}});
+$('fClear').onclick=()=>{fClinic.clear();fCode.clear();fTags();renderAll()};
+function chips(){
+  $('chips').innerHTML=hospOrder.filter(h=>cur.some(r=>r.hosp===h)).map(h=>`<button type="button" class="chip" data-h="${esc(h)}" aria-pressed="${sel.has(h)}">${esc(SHORT[h]||h)}</button>`).join('');
+}
+$('chips').addEventListener('click',e=>{const h=e.target.dataset.h;if(!h)return;selTouched=true;sel.has(h)?sel.delete(h):sel.add(h);chips();renderAll()});
+$('all').onclick=()=>{selTouched=true;hospOrder.forEach(h=>sel.add(h));chips();renderAll()};
+$('bsel').innerHTML=BK.map(b=>`<option value="${b}">${bl(b)}</option>`).join('');$('bsel').value=30;
+function hsOptions(){
+  const hs=hospOrder.filter(h=>sel.has(h)&&cur.some(r=>r.hosp===h)),v=$('hsel').value;
+  $('hsel').innerHTML='<option value="">ทุกโรงพยาบาลที่เลือก</option>'+hs.map(h=>`<option value="${esc(h)}">${esc(SHORT[h]||h)}</option>`).join('');
+  $('hsel').value=hs.includes(v)?v:'';
+}
+$('hsel').onchange=clinics;
+function updateBK(){
+  const ex=new Set();for(const r of cur)for(const x of r.rows){const b=bkey(x[1]);if(typeof b==='number'&&!BASE.includes(b))ex.add(b)}
+  const nums=[...BASE,...ex].sort((a,b)=>a-b);let k=9;for(const b of nums)if(!(b in CM))CM[b]=k++>11?9+(k%3):k-1;
+  BK=['นัดเป็นเวลา',...nums];const v=$('bsel').value||'30';
+  $('bsel').innerHTML=BK.map(b=>`<option value="${b}">${bl(b)}</option>`).join('');$('bsel').value=BK.map(String).includes(v)?v:'30';
+}
+$('bsel').onchange=clinics;$('dFrom').onchange=$('dTo').onchange=loadRows;
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));renderAll()});
+
+/* ---------- upload ---------- */
+let rules={items:[],keywords:[]},parsed=null,upInit=false;
+const normH=h=>{let s=String(h||'').replace(/โรงพยาบาล/g,'').trim();
+  if(s.startsWith('หลวงพ่อทวีศักดิ์'))return'หลวงพ่อทวีศักดิ์'; if(s.startsWith('บางนา'))return'บางนา'; return s.replace(/\s+/g,' ')};
+const sec=v=>{v=Math.round(Number(v));return Math.floor(v/10000)*3600+Math.floor(v/100%100)*60+v%100};
+const flat=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+function xlDate(v){
+  if(v instanceof Date)return v.toISOString().slice(0,10);
+  if(typeof v==='number'){return new Date(Date.UTC(1899,11,30+Math.floor(v))).toISOString().slice(0,10)}
+  const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/); return m?m[0]:null;
+}
+function renderRules(){
+  $('rules').innerHTML=rules.items.map((r,i)=>`<div class="rule"><input type="text" data-i="${i}" data-f="hosp" value="${esc(r.hosp)}" placeholder="ชื่อโรงพยาบาล"><textarea data-i="${i}" data-f="codes">${esc(r.codes.join(' '))}</textarea></div>`).join('');
+  $('kw').value=rules.keywords.join('\n');
+}
+function readRules(){
+  const items=[];document.querySelectorAll('#rules .rule').forEach(el=>{
+    const h=normH(el.querySelector('input').value); const codes=[...new Set(el.querySelector('textarea').value.split(/[\s,]+/).filter(x=>/^\d+$/.test(x)).map(Number))];
+    if(h)items.push({hosp:h,codes})});
+  rules={items,keywords:$('kw').value.split('\n').map(s=>s.trim()).filter(Boolean)};
+}
+async function initUpload(){
+  if(!dbReady){$('upGate').textContent='ยังเชื่อมต่อฐานข้อมูล MySQL ไม่ได้ (กรุณาเปิดผ่านเว็บเซิร์ฟเวอร์ เช่น http://localhost/...)';$('upGate').hidden=false;$('upMain').hidden=true;return}
+  $('upGate').hidden=true;$('upMain').hidden=false;
+  if(upInit){dayList();return} upInit=true;
+  try{const res=await api('get_rules'); if(res.rules) rules=res.rules;}catch(e){}
+  renderRules();dayList();
+}
+$('addRule').onclick=()=>{readRules();rules.items.push({hosp:'',codes:[]});renderRules()};
+$('saveRules').onclick=async()=>{readRules();$('rulesMsg').textContent='กำลังบันทึก…';
+  try{await api('save_rules',null,{rules});renderRules();$('rulesMsg').innerHTML='<span class="ok">บันทึกเงื่อนไขแล้ว</span> ใช้กับไฟล์ที่อัปโหลดครั้งถัดไป ข้อมูลเดิมไม่เปลี่ยน'}catch(e){$('rulesMsg').innerHTML='<span class="err">บันทึกไม่สำเร็จ: '+esc(e.message)+'</span>'}};
+$('file').onchange=async e=>{
+  readRules(); parsed=null;$('save').disabled=true;$('saveMsg').textContent='';
+  const files=[...e.target.files]; if(!files.length)return;
+  $('preview').innerHTML='<p class="note">กำลังอ่านไฟล์…</p>';
+  const byDay={},errs=[];
+  for(const f of files){
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{raw:true,defval:null});
+      if(!rows.length)throw new Error('ไม่พบข้อมูล');
+      const keys=Object.keys(rows[0]).reduce((o,k)=>(o[k.trim()]=k,o),{});
+      const col=(...n)=>{for(const x of n)if(keys[x])return keys[x]};
+      const C={h:col('โรงพยาบาล'),d:col('วันที่สั่งนัด'),s:col('เวลาเริ่มนัดครั้งถัดไป'),e:col('เวลาสิ้นสุดนัดครั้งถัดไป'),c:col('รหัสคลินิกนัดครั้งถัดไป'),n:col('lct_name','คลินิกนัดครั้งถัดไป')};
+      const miss=Object.entries({โรงพยาบาล:C.h,วันที่สั่งนัด:C.d,เวลาเริ่ม:C.s,เวลาสิ้นสุด:C.e,รหัสคลินิก:C.c,ชื่อคลินิก:C.n}).filter(([k,v])=>!v).map(([k])=>k);
+      if(miss.length)throw new Error('ไม่พบคอลัมน์: '+miss.join(', '));
+      const rmap={};rules.items.forEach(r=>rmap[r.hosp]=new Set(r.codes));
+      const kws=rules.keywords.map(flat).filter(Boolean);
+      for(const r of rows){
+        const day=xlDate(r[C.d]); if(!day||r[C.h]==null)continue;
+        const D=(byDay[day]??={total:0,removedCode:0,removedName:0,both:0,left:0,agg:{},files:new Set()});
+        D.files.add(f.name);D.total++;
+        const h=normH(r[C.h]),cn=String(r[C.n]??'').trim();
+        const byCode=rmap[h]&&rmap[h].has(Number(r[C.c])), byName=kws.some(k=>flat(cn).includes(k));
+        if(byCode)D.removedCode++; if(byName)D.removedName++; if(byCode&&byName)D.both++;
+        if(byCode||byName)continue;
+        D.left++;
+        const ev=r[C.e],ok=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v));
+        const b=(ok(ev)&&ok(r[C.s]))?Math.round((sec(ev)-sec(r[C.s]))/60):'นัดเป็นเวลา';
+        const cd=String(r[C.c]??'').trim(); const k=h+'\u0001'+cn+'\u0001'+cd+'\u0001'+b; D.agg[k]=(D.agg[k]||0)+1;
+      }
+    }catch(err){errs.push(f.name+': '+err.message)}
+  }
+  parsed=byDay;
+  const ds=Object.keys(byDay).sort();
+  $('preview').innerHTML=(errs.length?`<p class="err">${errs.map(esc).join('<br>')}</p>`:'')+(ds.length?`<div class="scroll"><table><tr><th>วันที่สั่งนัด</th><th>แถวในไฟล์</th><th>ตัดตามรหัส</th><th>ตัดตามชื่อ</th><th>เหลือ</th><th style="text-align:left">สถานะ</th></tr>${ds.map(d=>{const D=byDay[d],ex=days.find(x=>x.date===d);
+    return `<tr><td>${thDate(d)}</td><td>${nf(D.total)}</td><td>${nf(D.removedCode)}</td><td>${nf(D.removedName)}</td><td><b>${nf(D.left)}</b></td><td class="cl">${ex?'<span class="err">มีอยู่แล้ว จะถูกแทนที่</span>':'<span class="ok">วันที่ใหม่</span>'}</td></tr>`}).join('')}</table></div>`:'');
+  $('save').disabled=!ds.length;
+};
+$('save').onclick=async()=>{
+  if(!parsed)return; $('save').disabled=true; const ds=Object.keys(parsed).sort(); let i=0;
+  try{
+    for(const d of ds){
+      $('saveMsg').textContent=`กำลังบันทึก ${thDate(d)} (${++i}/${ds.length})…`;
+      const D=parsed[d],byH={};
+      for(const [k,n] of Object.entries(D.agg)){const [h,c,cd,b]=k.split('\u0001');(byH[h]??=[]).push([c,bkey(b),n,cd])}
+      await api('save_day',null,{
+        date:d,
+        fileName:[...D.files].join(', '),
+        total:D.total,
+        removedCode:D.removedCode,
+        removedName:D.removedName,
+        both:D.both,
+        left:D.left,
+        byHosp:byH
+      });
+      clearDateCache(d);
+    }
+    await refreshDays();
+    $('saveMsg').innerHTML='<span class="ok">บันทึกแล้ว</span> · <a href="#dashboard">ดูแดชบอร์ด</a>';
+    $('file').value='';parsed=null;
+  }catch(e){$('saveMsg').innerHTML='<span class="err">บันทึกไม่สำเร็จ: '+esc(e.message)+'</span>';$('save').disabled=false}
+};
+function dayList(){
+  const ds=[...days].sort((a,b)=>b.date.localeCompare(a.date));
+  $('dayList').innerHTML=`<tr><th style="text-align:left">วันที่สั่งนัด</th><th>รายการ (หลังตัด)</th><th style="text-align:left">ไฟล์</th><th style="text-align:left">อัปโหลดเมื่อ</th><th></th></tr>`+
+  (ds.map(d=>`<tr><td>${thDate(d.date)}</td><td>${nf(d.left)} / ${nf(d.total)}</td><td class="cl">${esc(d.fileName||'')}</td><td class="cl">${esc(new Date(d.uploadedAt).toLocaleString('th-TH'))}</td><td><button type="button" class="btn" data-del="${d.date}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="cl">ยังไม่มีข้อมูล</td></tr>');
+}
+$('dayList').addEventListener('click',async e=>{
+  const d=e.target.dataset.del; if(!d)return;
+  if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='ยืนยันลบ';return}
+  e.target.disabled=true;
+  try{
+    await api('delete_day',null,{date:d});
+    clearDateCache(d);
+    await refreshDays();
+  }catch(err){e.target.textContent='ลบไม่สำเร็จ';e.target.disabled=false}
+});
+
+/* ---------- boot ---------- */
+(async()=>{
+  if(location.protocol==='file:'){
+    $('subtitle').textContent='กรุณาเปิดผ่านเว็บเซิร์ฟเวอร์ (เช่น http://localhost/...) เพื่อให้ PHP เชื่อมต่อ MySQL ได้';
+    route();
+    return;
+  }
+  try{
+    await refreshDays();
+    dbReady=true;
+    route();
+  }catch(e){
+    $('subtitle').textContent='เชื่อมต่อฐานข้อมูลไม่ได้: '+e.message;
+    route();
+  }
+})();
+</script>
+</body>
+</html>
